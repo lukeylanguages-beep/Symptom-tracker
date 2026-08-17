@@ -1,0 +1,1622 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#E7ECEE">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Symptom Log">
+<title>Symptom Log</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing:border-box; margin:0; padding:0; }
+  :root {
+    --paper:#E7ECEE; --card:#F8FAFB; --ink:#16242C; --ink2:#556770; --ink3:#8A9BA3;
+    --rule:#C6D1D7; --blue:#1C6B96; --blue-d:#14526F; --oxide:#9E3B2F; --pine:#3E6F55;
+    --sans:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+    --mono:'IBM Plex Mono',ui-monospace,'SF Mono',Menlo,Consolas,monospace;
+  }
+  body {
+    font-family:var(--sans); color:var(--ink);
+    background-color:var(--paper);
+    background-image:
+      linear-gradient(to right, rgba(44,90,120,.06) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(44,90,120,.06) 1px, transparent 1px);
+    background-size:26px 26px; background-attachment:fixed;
+    min-height:100vh; padding-bottom:calc(104px + env(safe-area-inset-bottom));
+    -webkit-font-smoothing:antialiased;
+  }
+  button { font-family:inherit; cursor:pointer; border:none; background:none; color:inherit; text-align:left; }
+  input, textarea { font-family:inherit; color:inherit; font-size:16px; }
+  :focus-visible { outline:2px solid var(--blue); outline-offset:2px; }
+  .mono { font-family:var(--mono); }
+  .wrap { max-width:660px; margin:0 auto; padding:0 16px; }
+
+  .hdr { position:sticky; top:0; z-index:20; background:var(--paper); border-bottom:1px solid var(--rule);
+    padding-top:env(safe-area-inset-top); }
+  .hdr-in { max-width:660px; margin:0 auto; padding:14px 16px 10px; }
+  .hdr-row { display:flex; align-items:baseline; justify-content:space-between; gap:12px; }
+  .datenav { display:flex; align-items:baseline; gap:10px; }
+  .date { font-family:var(--mono); font-size:26px; font-weight:600; letter-spacing:.06em; line-height:1; }
+  .nav-btn { font-family:var(--mono); font-size:15px; color:var(--ink3); padding:6px 9px;
+    border:1px solid var(--rule); border-radius:3px; line-height:1; background:var(--card); }
+  .nav-btn[disabled] { opacity:.3; cursor:default; }
+  .tabs { display:flex; gap:2px; margin-top:12px; }
+  .tab { font-family:var(--mono); font-size:10.5px; letter-spacing:.13em; text-transform:uppercase;
+    padding:7px 10px; color:var(--ink3); border-bottom:2px solid transparent; margin-bottom:-11px; }
+  .tab[data-on="1"] { color:var(--ink); border-bottom-color:var(--blue); }
+
+  .ribbon { position:relative; height:46px; margin-top:14px; background:var(--card); border:1px solid var(--rule); }
+  .hrib { flex:1; position:relative; height:22px; background:var(--card); border:1px solid var(--rule); }
+  .tick { position:absolute; top:0; bottom:0; width:1px; background:var(--rule); }
+  .tick-lab { position:absolute; bottom:-16px; transform:translateX(-50%); font-family:var(--mono);
+    font-size:9px; color:var(--ink3); }
+  .band { position:absolute; top:0; bottom:0; width:9px; transform:translateX(-50%); border-radius:1px; }
+  .ribbon-legend { display:flex; justify-content:space-between; margin-top:20px; font-family:var(--mono);
+    font-size:9.5px; color:var(--ink3); letter-spacing:.1em; }
+  .ribbon-empty { position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+    font-family:var(--mono); font-size:10px; color:var(--ink3); letter-spacing:.14em; }
+
+  .eyebrow { font-family:var(--mono); font-size:10px; letter-spacing:.16em; text-transform:uppercase; color:var(--ink3); }
+  .card { background:var(--card); border:1px solid var(--rule); padding:14px; margin-top:12px; }
+  .card-h { display:flex; align-items:baseline; justify-content:space-between; gap:10px; }
+  .hint { font-size:12.5px; color:var(--ink2); line-height:1.5; }
+  .hint a { color:var(--blue); }
+  .link { font-family:var(--mono); font-size:10px; letter-spacing:.12em; text-transform:uppercase;
+    color:var(--blue); text-decoration:underline; text-underline-offset:3px; }
+
+  .sleep { display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-top:10px; }
+  .numin { font-family:var(--mono); width:66px; padding:7px 8px; border:1px solid var(--rule);
+    border-radius:2px; background:#fff; text-align:center; }
+  .dots { display:flex; gap:4px; }
+  .dot { width:28px; height:28px; border:1px solid var(--rule); border-radius:50%; background:#fff;
+    font-family:var(--mono); font-size:11px; color:var(--ink3); line-height:1;
+    display:flex; align-items:center; justify-content:center; }
+  .dot[data-on="1"] { background:var(--blue); border-color:var(--blue); color:#fff; }
+
+  .nut-grid { display:grid; grid-template-columns:1fr 1fr; gap:2px 22px; margin-top:12px; }
+  @media (max-width:520px) { .nut-grid { grid-template-columns:1fr; } }
+  .nut { padding:6px 0; border-bottom:1px dotted var(--rule); }
+  .nut-top { display:flex; align-items:baseline; justify-content:space-between; gap:8px; }
+  .nut-l { font-size:12.5px; }
+  .nut-v { font-family:var(--mono); font-size:12px; font-weight:500; white-space:nowrap; }
+  .nut-u { color:var(--ink3); font-weight:400; }
+  .nut-bar { height:3px; background:var(--rule); margin-top:5px; position:relative; }
+  .nut-fill { position:absolute; left:0; top:0; bottom:0; background:var(--blue); }
+  .nut-fill[data-low="1"] { background:#B0693F; }
+  .nut-fill[data-over="1"] { background:var(--oxide); }
+
+  .tl { margin-top:18px; position:relative; }
+  .tl:before { content:""; position:absolute; left:52px; top:6px; bottom:6px; width:1px; background:var(--rule); }
+  .ent { display:flex; position:relative; padding-bottom:14px; }
+  .ent-time { width:52px; flex:0 0 52px; font-family:var(--mono); font-size:13px; font-weight:500; padding-top:12px; }
+  .ent-node { position:absolute; left:52px; top:18px; width:9px; height:9px; transform:translateX(-50%);
+    border-radius:50%; border:2px solid var(--paper); }
+  .ent-body { flex:1; margin-left:18px; background:var(--card); border:1px solid var(--rule);
+    border-left:3px solid; padding:10px 12px; min-width:0; }
+  .ent-top { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  .ent-overall { font-family:var(--mono); font-size:11px; letter-spacing:.13em; text-transform:uppercase; font-weight:600; }
+  .ent-del { font-family:var(--mono); font-size:11px; color:var(--ink3); padding:2px 5px; }
+  .row { display:flex; gap:8px; margin-top:7px; font-size:13px; line-height:1.45; }
+  .row-k { font-family:var(--mono); font-size:9.5px; letter-spacing:.13em; text-transform:uppercase;
+    color:var(--ink3); width:34px; flex:0 0 34px; padding-top:3px; }
+  .row-v { flex:1; min-width:0; }
+  .sym { display:inline-flex; align-items:baseline; gap:5px; margin-right:10px; white-space:nowrap; }
+  .sev { font-family:var(--mono); font-size:10px; }
+  .kcal { font-family:var(--mono); font-size:10.5px; color:var(--ink3); }
+  .note { font-style:italic; color:var(--ink2); }
+
+  .empty { text-align:center; padding:46px 20px; }
+  .empty-t { font-family:var(--mono); font-size:12px; letter-spacing:.14em; text-transform:uppercase; color:var(--ink3); }
+  .empty-s { font-size:13.5px; color:var(--ink2); margin-top:8px; line-height:1.55; }
+
+  .fab-bar { position:fixed; left:0; right:0; bottom:0; z-index:30;
+    padding:12px 16px calc(18px + env(safe-area-inset-bottom));
+    background:linear-gradient(to top, var(--paper) 62%, rgba(231,236,238,0)); }
+  .fab { display:flex; align-items:center; justify-content:center; gap:12px; width:100%; max-width:628px;
+    margin:0 auto; padding:17px; background:var(--blue); color:#fff; border-radius:3px;
+    box-shadow:0 3px 0 var(--blue-d), 0 8px 20px rgba(20,60,85,.22);
+    font-family:var(--mono); font-size:13px; letter-spacing:.18em; text-transform:uppercase; font-weight:500;
+    transition:transform .09s ease; }
+  .fab:active { transform:translateY(2px); box-shadow:0 1px 0 var(--blue-d); }
+  .fab-t { font-size:13px; letter-spacing:.06em; opacity:.72; font-weight:400; }
+  @media (prefers-reduced-motion:reduce) { .fab { transition:none } }
+
+  .scrim { position:fixed; inset:0; background:rgba(22,36,44,.42); z-index:40; }
+  .sheet { position:fixed; inset:0; z-index:41; overflow-y:auto; background:var(--paper);
+    -webkit-overflow-scrolling:touch; }
+  .sheet-hdr { position:sticky; top:0; background:var(--paper); border-bottom:1px solid var(--rule); display:flex;
+    align-items:center; justify-content:space-between; gap:12px;
+    padding:calc(14px + env(safe-area-inset-top)) 16px 14px; max-width:660px; margin:0 auto; }
+  .sheet-body { max-width:660px; margin:0 auto; padding:4px 16px 140px; }
+  .blk { margin-top:22px; }
+  .blk-h { display:flex; align-items:baseline; justify-content:space-between; gap:10px; margin-bottom:9px; }
+  .timein { font-family:var(--mono); font-size:19px; font-weight:600; padding:7px 9px;
+    border:1px solid var(--rule); border-radius:2px; background:#fff; width:110px; }
+
+  .scale { display:grid; grid-template-columns:repeat(5,1fr); gap:5px; }
+  .scale-b { padding:13px 3px 11px; border:1px solid var(--rule); background:var(--card); border-radius:2px;
+    display:flex; flex-direction:column; align-items:center; gap:7px; }
+  .scale-b span { font-family:var(--mono); font-size:9.5px; letter-spacing:.1em; text-transform:uppercase; color:var(--ink2); }
+  .scale-b i { display:block; width:20px; height:20px; border-radius:50%; opacity:.32; }
+  .scale-b[data-on="1"] { border-color:var(--ink); background:#fff; }
+  .scale-b[data-on="1"] i { opacity:1; }
+  .scale-b[data-on="1"] span { color:var(--ink); font-weight:600; }
+
+  .chips { display:flex; flex-wrap:wrap; gap:6px; }
+  .chip { padding:8px 11px; border:1px solid var(--rule); background:var(--card); border-radius:2px;
+    font-size:13px; line-height:1.15; display:inline-flex; align-items:center; gap:7px; }
+  .chip[data-on="1"] { background:#fff; border-color:var(--ink); font-weight:500; }
+  .chip[data-manage="1"] { border-style:dashed; }
+  .chip-v { width:5px; height:5px; border-radius:50%; flex:0 0 5px; }
+  .chip-sev { font-family:var(--mono); font-size:10px; }
+  .chip-x { font-family:var(--mono); font-size:11px; color:var(--ink3); padding:0 2px; }
+
+  .seg { display:inline-flex; border:1px solid var(--rule); border-radius:2px; overflow:hidden; background:#fff; }
+  .seg button { padding:10px 12px; font-family:var(--mono); font-size:10px; letter-spacing:.1em;
+    text-transform:uppercase; color:var(--ink3); }
+  .seg button + button { border-left:1px solid var(--rule); }
+  .seg button[data-on="1"] { color:#fff; font-weight:500; }
+
+  .sev-row { display:flex; align-items:center; gap:10px; padding:7px 0; border-bottom:1px dotted var(--rule); }
+  .sev-name { flex:1; font-size:13.5px; }
+  .sev-dots { display:flex; gap:3px; }
+  .sev-d { width:26px; height:26px; border:1px solid var(--rule); background:#fff; border-radius:2px;
+    font-family:var(--mono); font-size:10px; color:var(--ink3); text-align:center; }
+
+  .addrow { display:flex; gap:6px; margin-top:8px; flex-wrap:wrap; }
+  .tin { flex:1; padding:10px; border:1px solid var(--rule); border-radius:2px; background:#fff; min-width:0; }
+  .tin.sm { flex:0 0 86px; font-family:var(--mono); text-align:center; }
+  .add { padding:10px 14px; border:1px solid var(--ink); background:var(--ink); color:#F2F6F7; border-radius:2px;
+    font-family:var(--mono); font-size:11px; letter-spacing:.1em; }
+
+  .taken { display:flex; flex-direction:column; gap:5px; margin-bottom:9px; }
+  .taken-i { display:flex; align-items:center; gap:9px; padding:9px 10px; background:#fff;
+    border:1px solid var(--ink); border-radius:2px; font-size:13px; }
+  .taken-i.inline { display:inline-flex; }
+  .taken-n { flex:1; min-width:0; }
+  .taken-m { font-family:var(--mono); font-size:10.5px; color:var(--ink3); white-space:nowrap; }
+  .taken-x { font-family:var(--mono); font-size:13px; color:var(--ink3); padding:0 4px; }
+  .src { font-family:var(--mono); font-size:8.5px; letter-spacing:.12em; text-transform:uppercase;
+    padding:2px 5px; border:1px solid var(--rule); border-radius:2px; color:var(--ink3); }
+  .src[data-s="usda"] { color:var(--pine); border-color:var(--pine); }
+  .src[data-s="manual"] { color:var(--blue); border-color:var(--blue); }
+
+  .results { border:1px solid var(--rule); background:#fff; margin-top:8px; }
+  .res { display:flex; align-items:center; gap:10px; width:100%; padding:10px 11px;
+    border-bottom:1px solid var(--rule); font-size:13px; line-height:1.35; }
+  .res:last-child { border-bottom:none; }
+  .res-t { flex:1; min-width:0; }
+  .res-k { font-family:var(--mono); font-size:10px; color:var(--ink3); white-space:nowrap; }
+  .res-src { font-family:var(--mono); font-size:8.5px; letter-spacing:.1em; text-transform:uppercase; color:var(--ink3); }
+
+  .ta { width:100%; padding:10px; border:1px solid var(--rule); border-radius:2px; background:#fff;
+    resize:vertical; min-height:64px; line-height:1.5; }
+  .save-bar { position:fixed; left:0; right:0; bottom:0; z-index:42;
+    padding:12px 16px calc(18px + env(safe-area-inset-bottom));
+    background:linear-gradient(to top, var(--paper) 62%, rgba(231,236,238,0)); }
+
+  .hrow { display:flex; align-items:center; gap:11px; padding:6px 0; width:100%; }
+  .hdate { font-family:var(--mono); font-size:11px; color:var(--ink2); width:52px; flex:0 0 52px; }
+  .hcount { font-family:var(--mono); font-size:10px; color:var(--ink3); width:22px; flex:0 0 22px; text-align:right; }
+
+  .btn-row { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+  .btn { padding:11px 15px; border:1px solid var(--ink); background:var(--card); border-radius:2px;
+    font-family:var(--mono); font-size:11px; letter-spacing:.12em; text-transform:uppercase; }
+  .btn.ghost { border-color:var(--rule); color:var(--ink2); }
+  .btn.danger { border-color:var(--oxide); color:var(--oxide); }
+  .btn[disabled] { opacity:.4; cursor:default; }
+  .out { width:100%; margin-top:12px; padding:11px; border:1px solid var(--rule); background:#fff;
+    font-family:var(--mono); font-size:11px; line-height:1.55; min-height:190px; resize:vertical; }
+  .stat { display:flex; gap:26px; margin-top:10px; flex-wrap:wrap; }
+  .stat-n { font-family:var(--mono); font-size:22px; font-weight:600; }
+  .keyin { width:100%; margin-top:9px; padding:10px; border:1px solid var(--rule); border-radius:2px;
+    background:#fff; font-family:var(--mono); font-size:13px; }
+  .sync-chip { font-family:var(--mono); font-size:9px; letter-spacing:.12em; text-transform:uppercase;
+    color:var(--ink3); align-self:center; padding-bottom:2px; }
+  .sync-chip[data-s="error"] { color:var(--oxide); }
+  .sync-chip[data-s="ready"] { color:var(--pine); }
+  .toast { position:fixed; left:16px; right:16px; bottom:96px; z-index:50; max-width:628px; margin:0 auto;
+    background:var(--ink); color:#F2F6F7; padding:12px 14px; border-radius:3px; font-size:13px; line-height:1.4; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="sheet-root"></div>
+<div id="toast-root"></div>
+
+<script>
+/* ==================================================================
+   SYMPTOM LOG — single file, no dependencies, no build step.
+   Data lives in this browser's localStorage and is never sent
+   anywhere except food names, which go to the USDA API if you
+   supply a key.
+   ================================================================== */
+(function () {
+'use strict';
+
+/* ---------------- storage ---------------- */
+var P = 'sl:';
+var store = (function () {
+  var ok = true, mem = {};
+  try { localStorage.setItem(P + '__t', '1'); localStorage.removeItem(P + '__t'); }
+  catch (e) { ok = false; }
+  return {
+    ok: ok,
+    get: function (k, fb) {
+      try { var v = ok ? localStorage.getItem(P + k) : mem[k]; return v == null ? fb : JSON.parse(v); }
+      catch (e) { return fb; }
+    },
+    set: function (k, v) {
+      try { var s = JSON.stringify(v); if (ok) localStorage.setItem(P + k, s); else mem[k] = s; return true; }
+      catch (e) { return false; }
+    },
+    del: function (k) { try { if (ok) localStorage.removeItem(P + k); else delete mem[k]; } catch (e) {} },
+    keys: function (pre) {
+      var out = [];
+      try {
+        if (ok) {
+          for (var i = 0; i < localStorage.length; i++) {
+            var k = localStorage.key(i);
+            if (k && k.indexOf(P + pre) === 0) out.push(k.slice(P.length));
+          }
+        } else Object.keys(mem).forEach(function (k) { if (k.indexOf(pre) === 0) out.push(k); });
+      } catch (e) {}
+      return out;
+    }
+  };
+})();
+
+/* ---------------- helpers ---------------- */
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  });
+}
+var pad = function (n) { return String(n).padStart(2, '0'); };
+var DAY_START = 300, DAY_END = 1440;
+function isoDate(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+function parseISO(s) { var a = s.split('-').map(Number); return new Date(a[0], a[1] - 1, a[2]); }
+function shiftDate(s, n) { var d = parseISO(s); d.setDate(d.getDate() + n); return isoDate(d); }
+function nowTime() { var d = new Date(); return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+function toMinutes(t) { var a = String(t).split(':').map(Number); return (a[0] || 0) * 60 + (a[1] || 0); }
+var MONTHS = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+var WDAYS = ['SUN','MON','TUE','WED','THU','FRI','SAT'];
+function longLabel(s) { var d = parseISO(s); return WDAYS[d.getDay()] + ' ' + pad(d.getDate()) + ' ' + MONTHS[d.getMonth()]; }
+function shortLabel(s) { var d = parseISO(s); return pad(d.getDate()) + ' ' + MONTHS[d.getMonth()]; }
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+function $(sel) { return document.querySelector(sel); }
+function fill(sel, html) { var el = $(sel); if (el) el.innerHTML = html; }
+function val(sel) { var el = $(sel); return el ? el.value : ''; }
+
+/* ---------------- scales ---------------- */
+var OVERALL = [
+  { v:1, label:'Rough',  color:'#9E3B2F' },
+  { v:2, label:'Low',    color:'#B0693F' },
+  { v:3, label:'OK',     color:'#77878E' },
+  { v:4, label:'Good',   color:'#5A8A6B' },
+  { v:5, label:'Strong', color:'#3E6F55' }
+];
+function overallOf(v) { for (var i = 0; i < 5; i++) if (OVERALL[i].v === v) return OVERALL[i]; return OVERALL[2]; }
+var NEG = '#9E3B2F', POS = '#3E6F55';
+
+var DEFAULT_SYMPTOMS = [
+  { name:'Out of breath', valence:'neg' }, { name:'Fatigued', valence:'neg' },
+  { name:'Brain fog', valence:'neg' },     { name:'Anxious', valence:'neg' },
+  { name:'Headache', valence:'neg' },      { name:'Nauseous', valence:'neg' },
+  { name:'Aching', valence:'neg' },        { name:'Dizzy', valence:'neg' },
+  { name:'Bloated', valence:'neg' },
+  { name:'Rested', valence:'pos' },        { name:'Clear-headed', valence:'pos' },
+  { name:'Relaxed', valence:'pos' },       { name:'Happy', valence:'pos' },
+  { name:'Energetic', valence:'pos' }
+];
+function emptyDay(date) { return { date: date, sleepHours:'', sleepQuality:0, entries: [] }; }
+
+/* ---------------- nutrients ---------------- */
+var NUTRIENTS = [
+  { k:'kcal',        label:'Energy',        unit:'kcal', ref:2000, fdc:[1008], key:1 },
+  { k:'protein_g',   label:'Protein',       unit:'g',    ref:55,   fdc:[1003], key:1 },
+  { k:'carbs_g',     label:'Carbs',         unit:'g',    ref:260,  fdc:[1005], key:1 },
+  { k:'fat_g',       label:'Fat',           unit:'g',    ref:70,   fdc:[1004], key:1 },
+  { k:'fiber_g',     label:'Fibre',         unit:'g',    ref:30,   fdc:[1079], key:1 },
+  { k:'sugars_g',    label:'Sugars',        unit:'g',    ref:90,   fdc:[2000,1063] },
+  { k:'satfat_g',    label:'Saturates',     unit:'g',    ref:20,   fdc:[1258] },
+  { k:'sodium_mg',   label:'Sodium',        unit:'mg',   ref:2300, fdc:[1093] },
+  { k:'vitamin_a_ug',label:'Vitamin A',     unit:'\u00b5g', ref:800, fdc:[1106] },
+  { k:'vitamin_c_mg',label:'Vitamin C',     unit:'mg',   ref:80,   fdc:[1162], key:1 },
+  { k:'vitamin_d_ug',label:'Vitamin D',     unit:'\u00b5g', ref:10, fdc:[1114] },
+  { k:'vitamin_e_mg',label:'Vitamin E',     unit:'mg',   ref:12,   fdc:[1109] },
+  { k:'vitamin_k_ug',label:'Vitamin K',     unit:'\u00b5g', ref:75, fdc:[1185] },
+  { k:'b1_mg',       label:'B1 Thiamin',    unit:'mg',   ref:1.1,  fdc:[1165] },
+  { k:'b2_mg',       label:'B2 Riboflavin', unit:'mg',   ref:1.4,  fdc:[1166] },
+  { k:'b3_mg',       label:'B3 Niacin',     unit:'mg',   ref:16,   fdc:[1167] },
+  { k:'b6_mg',       label:'B6',            unit:'mg',   ref:1.4,  fdc:[1175] },
+  { k:'b12_ug',      label:'B12',           unit:'\u00b5g', ref:2.5, fdc:[1178] },
+  { k:'folate_ug',   label:'Folate',        unit:'\u00b5g', ref:200, fdc:[1177,1187] },
+  { k:'calcium_mg',  label:'Calcium',       unit:'mg',   ref:800,  fdc:[1087] },
+  { k:'iron_mg',     label:'Iron',          unit:'mg',   ref:14,   fdc:[1089] },
+  { k:'magnesium_mg',label:'Magnesium',     unit:'mg',   ref:375,  fdc:[1090] },
+  { k:'potassium_mg',label:'Potassium',     unit:'mg',   ref:2000, fdc:[1092] },
+  { k:'zinc_mg',     label:'Zinc',          unit:'mg',   ref:10,   fdc:[1095] },
+  { k:'selenium_ug', label:'Selenium',      unit:'\u00b5g', ref:55, fdc:[1103] },
+  { k:'iodine_ug',   label:'Iodine',        unit:'\u00b5g', ref:150, fdc:[1100] },
+  { k:'omega3_g',    label:'Omega-3',       unit:'g',    ref:1.6,  fdc:[1404,1278,1272] },
+  { k:'caffeine_mg', label:'Caffeine',      unit:'mg',   ref:400,  fdc:[1057] }
+];
+var KEY_NUTRIENTS = NUTRIENTS.filter(function (n) { return n.key; });
+var NUT_KEYS = NUTRIENTS.map(function (n) { return n.k; });
+function blank() { var o = {}; NUT_KEYS.forEach(function (k) { o[k] = 0; }); return o; }
+
+function fmtNum(v) {
+  if (v == null || isNaN(v)) return '\u2014';
+  if (v >= 100) return String(Math.round(v));
+  if (v >= 10) return v.toFixed(0);
+  if (v >= 1) return v.toFixed(1);
+  return v.toFixed(2).replace(/0$/, '');
+}
+function nutrientsOf(f) {
+  if (!f) return null;
+  if (f.per100 && f.grams) {
+    var o = blank();
+    NUT_KEYS.forEach(function (k) { o[k] = (Number(f.per100[k]) || 0) * (f.grams / 100); });
+    return o;
+  }
+  return f.abs || null;
+}
+function sumNutrients(entries) {
+  var total = blank(), any = false;
+  entries.forEach(function (e) {
+    (e.food || []).forEach(function (f) {
+      var n = nutrientsOf(f);
+      if (!n) return;
+      any = true;
+      NUT_KEYS.forEach(function (k) { total[k] += Number(n[k]) || 0; });
+    });
+  });
+  return any ? total : null;
+}
+function foodLabel(f) { return (f.grams ? f.grams + 'g ' : '') + f.name; }
+
+/* ---------------- USDA ---------------- */
+function extractPer100(list) {
+  var per = blank(), seen = {};
+  list.forEach(function (fn) {
+    var id = fn.nutrientId != null ? fn.nutrientId : (fn.nutrient && fn.nutrient.id);
+    var v = fn.value != null ? fn.value : fn.amount;
+    if (id == null || v == null) return;
+    NUTRIENTS.forEach(function (n) {
+      if (n.fdc.indexOf(id) < 0) return;
+      if (n.k === 'omega3_g') per[n.k] += Number(v);
+      else if (!seen[n.k]) { per[n.k] = Number(v); seen[n.k] = 1; }
+    });
+  });
+  return per;
+}
+function usdaSearch(query, apiKey) {
+  var url = 'https://api.nal.usda.gov/fdc/v1/foods/search?api_key=' + encodeURIComponent(apiKey) +
+    '&query=' + encodeURIComponent(query) +
+    '&dataType=' + encodeURIComponent('Foundation,SR Legacy,Survey (FNDDS)') + '&pageSize=8';
+  return fetch(url).then(function (res) {
+    if (res.status === 403) throw new Error('API key rejected');
+    if (res.status === 429) throw new Error('Hourly limit reached');
+    if (!res.ok) throw new Error('USDA error ' + res.status);
+    return res.json();
+  }).then(function (data) {
+    return (data.foods || []).map(function (f) {
+      return { fdcId: f.fdcId, description: f.description, dataType: f.dataType,
+        per100: extractPer100(f.foodNutrients || []) };
+    });
+  });
+}
+
+/* ---------------- CSV ---------------- */
+function csvCell(s) {
+  var v = String(s == null ? '' : s);
+  return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+}
+function buildEntriesCSV(days) {
+  var head = ['date','time','overall_1_5','overall_label','symptoms','medications','food',
+    'sleep_hours','sleep_quality_1_5','note'].concat(NUT_KEYS.map(function (k) { return 'ate_' + k; }));
+  var rows = [head.join(',')];
+  days.forEach(function (d) {
+    d.entries.forEach(function (e) {
+      var n = sumNutrients([e]);
+      rows.push([
+        d.date, e.time, e.overall, overallOf(e.overall).label,
+        e.symptoms.map(function (s) { return s.name + ' (' + s.valence + ') ' + s.severity + '/5'; }).join('; '),
+        e.meds.map(function (m) { return m.name + (m.dose ? ' ' + m.dose : ''); }).join('; '),
+        (e.food || []).map(foodLabel).join('; '),
+        d.sleepHours, d.sleepQuality || '', e.note
+      ].concat(NUT_KEYS.map(function (k) { return n ? Math.round(n[k] * 100) / 100 : ''; }))
+        .map(csvCell).join(','));
+    });
+  });
+  return rows.join('\n');
+}
+function buildDailyCSV(days) {
+  var head = ['date','entries','mean_overall','worst_overall','sleep_hours','sleep_quality_1_5',
+    'symptoms_logged','medications'].concat(NUT_KEYS.map(function (k) { return 'day_' + k; }));
+  var rows = [head.join(',')];
+  days.forEach(function (d) {
+    var n = sumNutrients(d.entries);
+    var scores = d.entries.map(function (e) { return e.overall; });
+    var syms = {}, medNames = [];
+    d.entries.forEach(function (e) {
+      e.symptoms.forEach(function (s) { syms[s.name] = Math.max(syms[s.name] || 0, s.severity); });
+      e.meds.forEach(function (m) {
+        var t = m.name + (m.dose ? ' ' + m.dose : '');
+        if (medNames.indexOf(t) < 0) medNames.push(t);
+      });
+    });
+    rows.push([
+      d.date, d.entries.length,
+      scores.length ? (scores.reduce(function (a, b) { return a + b; }, 0) / scores.length).toFixed(2) : '',
+      scores.length ? Math.min.apply(null, scores) : '',
+      d.sleepHours, d.sleepQuality || '',
+      Object.keys(syms).map(function (k) { return k + ' max ' + syms[k] + '/5'; }).join('; '),
+      medNames.join('; ')
+    ].concat(NUT_KEYS.map(function (k) { return n ? Math.round(n[k] * 100) / 100 : ''; }))
+      .map(csvCell).join(','));
+  });
+  return rows.join('\n');
+}
+function download(name, text, type) {
+  try {
+    var blob = new Blob([text], { type: type });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url; a.download = name;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+    return true;
+  } catch (e) { return false; }
+}
+var PROMPT = 'Below is my symptom log. The first table is one row per timestamped entry; the second is one row per day with nutrient totals. Nutrient figures come from the USDA database where a food was matched and from my own manual entry otherwise, so treat them as approximate.\n\nLook for patterns between what I took or ate and how I felt afterwards, including lagged effects over the following hours and into the next day. Tell me where the data is too thin to say anything, flag which apparent patterns are most likely coincidence given how many comparisons are possible here, and suggest what I should log more carefully to test the strongest one or two.\n\n';
+
+/* ---------------- cloud config ----------------
+   Fill these in to bake your project into the file, or leave blank
+   and paste them into the Setup tab on each device instead.
+   The anon key is designed to be public — row-level security is what
+   protects your data, not secrecy of this key.                      */
+var CLOUD_DEFAULTS = {
+  url: '',
+  anonKey: ''
+};
+
+/* ---------------- state ---------------- */
+var TODAY = isoDate(new Date());
+var S = {
+  tab: 'day',
+  date: TODAY,
+  days: [],
+  library: DEFAULT_SYMPTOMS,
+  recentMeds: [],
+  savedFoods: [],
+  settings: { usdaKey: '' },
+  nutAll: false,
+  exportOut: '',
+  range: { mode: 'all', from: '', to: '' },
+  cloud: { url: '', anonKey: '' },
+  user: null,
+  syncState: 'off',   /* off | ready | syncing | error */
+  syncMsg: '',
+  lastSync: null
+};
+var sb = null;        /* supabase client */
+var pushTimer = null;
+var pendingDays = {};
+var SH = null;   /* open sheet state */
+
+function load() {
+  var lib = store.get('symptom-library', null);
+  if (lib && lib.length) S.library = lib;
+  S.recentMeds = store.get('recent-meds', []);
+  S.savedFoods = store.get('saved-foods', []);
+  S.settings = store.get('settings', { usdaKey: '' });
+  var cc = store.get('cloud', null);
+  S.cloud = cc && cc.url ? cc : { url: CLOUD_DEFAULTS.url, anonKey: CLOUD_DEFAULTS.anonKey };
+  S.days = store.keys('days:').map(function (k) { return store.get(k, null); })
+    .filter(function (d) { return d && d.entries; })
+    .sort(function (a, b) { return a.date < b.date ? 1 : -1; });
+}
+function currentDay() {
+  for (var i = 0; i < S.days.length; i++) if (S.days[i].date === S.date) return S.days[i];
+  return emptyDay(S.date);
+}
+function persist(next) {
+  next.updatedAt = new Date().toISOString();
+  S.days = [next].concat(S.days.filter(function (d) { return d.date !== next.date; }))
+    .sort(function (a, b) { return a.date < b.date ? 1 : -1; });
+  if (!store.set('days:' + next.date, next)) toast('Could not save \u2014 this browser is blocking storage.');
+  cloudPushDay(next);
+}
+var toastTimer = null;
+function toast(t) {
+  fill('#toast-root', '<div class="toast">' + esc(t) + '</div>');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { fill('#toast-root', ''); }, 3800);
+}
+
+/* ================= cloud sync =================
+   Local-first. localStorage is always the working copy; the cloud is
+   a mirror. Conflicts resolve last-write-wins per day, using the
+   updatedAt stamp written on every local save.                      */
+
+function prefsBlob() {
+  return {
+    library: S.library,
+    savedFoods: S.savedFoods,
+    recentMeds: S.recentMeds,
+    updatedAt: store.get('prefs-updated', '1970-01-01T00:00:00.000Z')
+  };
+}
+function touchPrefs() {
+  store.set('prefs-updated', new Date().toISOString());
+  queuePush();
+}
+
+function setSync(state, msg) {
+  S.syncState = state;
+  S.syncMsg = msg || '';
+  var el = $('#sync-chip');
+  if (el) el.outerHTML = syncChipHTML();
+  var st = $('#cloud-status');
+  if (st) st.innerHTML = cloudStatusHTML();
+}
+
+function syncChipHTML() {
+  var txt = '', title = '';
+  if (S.syncState === 'syncing') { txt = 'syncing\u2026'; }
+  else if (S.syncState === 'error') { txt = 'sync failed'; title = S.syncMsg; }
+  else if (S.syncState === 'ready') { txt = 'synced'; }
+  else return '<span id="sync-chip"></span>';
+  return '<span id="sync-chip" class="sync-chip" data-s="' + S.syncState + '" title="' + esc(title) + '">' +
+    txt + '</span>';
+}
+
+function cloudReady() { return !!(sb && S.user); }
+
+function loadSupabase() {
+  if (sb) return Promise.resolve(sb);
+  if (!S.cloud.url || !S.cloud.anonKey) return Promise.reject(new Error('No project configured'));
+  return import('https://esm.sh/@supabase/supabase-js@2.45.4').then(function (mod) {
+    sb = mod.createClient(S.cloud.url, S.cloud.anonKey, {
+      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+    });
+    sb.auth.onAuthStateChange(function (_evt, session) {
+      S.user = session ? session.user : null;
+      if (S.user) { setSync('ready'); syncAll(); }
+      else { setSync('off'); }
+      if (S.tab === 'setup') renderApp();
+    });
+    return sb;
+  });
+}
+
+function cloudBoot() {
+  if (!S.cloud.url || !S.cloud.anonKey) return;
+  loadSupabase().then(function (client) {
+    return client.auth.getSession();
+  }).then(function (r) {
+    S.user = r && r.data && r.data.session ? r.data.session.user : null;
+    if (S.user) { setSync('ready'); syncAll(); }
+    if (S.tab === 'setup') renderApp();
+  }).catch(function (e) {
+    setSync('error', e.message);
+  });
+}
+
+function syncAll() {
+  if (!cloudReady()) return Promise.resolve();
+  setSync('syncing');
+  var uid = S.user.id;
+
+  return sb.from('days').select('date,data,updated_at').eq('user_id', uid)
+    .then(function (r) {
+      if (r.error) throw r.error;
+      var remote = {}, pushes = [];
+      (r.data || []).forEach(function (row) { remote[row.date] = row; });
+
+      /* remote -> local */
+      var localByDate = {};
+      S.days.forEach(function (d) { localByDate[d.date] = d; });
+      Object.keys(remote).forEach(function (date) {
+        var rem = remote[date];
+        var loc = localByDate[date];
+        var locStamp = loc && loc.updatedAt ? loc.updatedAt : '';
+        if (!loc || new Date(rem.updated_at) > new Date(locStamp || 0)) {
+          var d = rem.data;
+          d.updatedAt = rem.updated_at;
+          localByDate[date] = d;
+          store.set('days:' + date, d);
+        }
+      });
+
+      /* local -> remote */
+      Object.keys(localByDate).forEach(function (date) {
+        var loc = localByDate[date];
+        var rem = remote[date];
+        if (!loc.entries || !loc.entries.length) return;
+        if (!rem || new Date(loc.updatedAt || 0) > new Date(rem.updated_at)) {
+          pushes.push({ user_id: uid, date: date, data: loc,
+            updated_at: loc.updatedAt || new Date().toISOString() });
+        }
+      });
+
+      S.days = Object.keys(localByDate).map(function (k) { return localByDate[k]; })
+        .sort(function (a, b) { return a.date < b.date ? 1 : -1; });
+
+      return pushes.length ? sb.from('days').upsert(pushes, { onConflict: 'user_id,date' }) : { error: null };
+    })
+    .then(function (r) {
+      if (r && r.error) throw r.error;
+      return sb.from('prefs').select('data,updated_at').eq('user_id', uid).maybeSingle();
+    })
+    .then(function (r) {
+      if (r.error) throw r.error;
+      var mine = prefsBlob();
+      var rem = r.data;
+      if (rem && new Date(rem.updated_at) > new Date(mine.updatedAt)) {
+        var d = rem.data || {};
+        if (d.library && d.library.length) { S.library = d.library; store.set('symptom-library', S.library); }
+        if (d.savedFoods) { S.savedFoods = d.savedFoods; store.set('saved-foods', S.savedFoods); }
+        if (d.recentMeds) { S.recentMeds = d.recentMeds; store.set('recent-meds', S.recentMeds); }
+        store.set('prefs-updated', rem.updated_at);
+        return { error: null };
+      }
+      return sb.from('prefs').upsert({ user_id: uid, data: mine, updated_at: mine.updatedAt },
+        { onConflict: 'user_id' });
+    })
+    .then(function (r) {
+      if (r && r.error) throw r.error;
+      S.lastSync = new Date();
+      setSync('ready');
+      renderApp();
+    })
+    .catch(function (e) {
+      setSync('error', e.message || 'sync failed');
+    });
+}
+
+function queuePush() {
+  if (!cloudReady()) return;
+  clearTimeout(pushTimer);
+  pushTimer = setTimeout(flushPush, 1800);
+}
+
+function cloudPushDay(day) {
+  if (!cloudReady()) return;
+  pendingDays[day.date] = day;
+  queuePush();
+}
+
+function flushPush() {
+  if (!cloudReady()) return;
+  var uid = S.user.id;
+  var rows = Object.keys(pendingDays).map(function (k) {
+    var d = pendingDays[k];
+    return { user_id: uid, date: d.date, data: d, updated_at: d.updatedAt || new Date().toISOString() };
+  });
+  pendingDays = {};
+  var jobs = [];
+  if (rows.length) jobs.push(sb.from('days').upsert(rows, { onConflict: 'user_id,date' }));
+  var mine = prefsBlob();
+  jobs.push(sb.from('prefs').upsert({ user_id: uid, data: mine, updated_at: mine.updatedAt },
+    { onConflict: 'user_id' }));
+  setSync('syncing');
+  Promise.all(jobs).then(function (rs) {
+    for (var i = 0; i < rs.length; i++) if (rs[i] && rs[i].error) throw rs[i].error;
+    S.lastSync = new Date();
+    setSync('ready');
+  }).catch(function (e) {
+    setSync('error', e.message || 'push failed');
+  });
+}
+
+function cloudStatusHTML() {
+  if (!S.cloud.url || !S.cloud.anonKey)
+    return 'No project connected \u2014 this device is storing data locally only.';
+  if (!S.user) return 'Not signed in on this device.';
+  var t = S.lastSync ? S.lastSync.toLocaleTimeString() : 'not yet';
+  if (S.syncState === 'error') return 'Signed in as ' + esc(S.user.email || 'you') +
+    '. Last sync failed: ' + esc(S.syncMsg) + '. Your data is safe locally and will retry.';
+  if (S.syncState === 'syncing') return 'Signed in as ' + esc(S.user.email || 'you') + '. Syncing\u2026';
+  return 'Signed in as ' + esc(S.user.email || 'you') + '. Last synced ' + t + '.';
+}
+
+
+
+function ribbonHTML(entries, small) {
+  var span = DAY_END - DAY_START, out = '';
+  if (!small) {
+    [8, 11, 14, 17, 20, 23].forEach(function (hh) {
+      var pct = ((hh * 60 - DAY_START) / span) * 100;
+      out += '<div class="tick" style="left:' + pct + '%"></div>' +
+             '<div class="tick-lab" style="left:' + pct + '%">' + pad(hh) + '</div>';
+    });
+  }
+  entries.forEach(function (e) {
+    var mins = Math.min(Math.max(toMinutes(e.time), DAY_START), DAY_END);
+    var pct = ((mins - DAY_START) / span) * 100;
+    var o = overallOf(e.overall);
+    out += '<button class="band" data-act="jump" data-id="' + esc(e.id) + '"' +
+      ' title="' + esc(e.time + ' \u00b7 ' + o.label) + '"' +
+      ' aria-label="' + esc(e.time + ', ' + o.label) + '"' +
+      ' style="left:' + pct + '%;background:' + o.color + '"></button>';
+  });
+  if (!small && entries.length === 0) out += '<div class="ribbon-empty">no entries yet</div>';
+  return '<div class="' + (small ? 'hrib' : 'ribbon') + '">' + out + '</div>';
+}
+
+function nutritionHTML(totals) {
+  var list = S.nutAll ? NUTRIENTS : KEY_NUTRIENTS;
+  var body = '';
+  if (!totals) {
+    body = '<p class="hint" style="margin-top:10px">Add food to an entry and totals build up here.</p>';
+  } else {
+    body = '<div class="nut-grid">' + list.map(function (n) {
+      var v = totals[n.k] || 0, pct = n.ref ? (v / n.ref) * 100 : 0;
+      return '<div class="nut"><div class="nut-top"><span class="nut-l">' + esc(n.label) + '</span>' +
+        '<span class="nut-v">' + fmtNum(v) + ' <span class="nut-u">' + n.unit + '</span></span></div>' +
+        '<div class="nut-bar"><div class="nut-fill" data-low="' + (pct < 40 ? 1 : 0) + '" data-over="' +
+        (pct > 150 ? 1 : 0) + '" style="width:' + Math.min(pct, 100) + '%"></div></div></div>';
+    }).join('') + '</div>' +
+    '<p class="hint" style="margin-top:12px">Bars compare against a rough adult daily reference. Useful for spotting a consistently low nutrient, not for dosing.</p>';
+  }
+  return '<div class="card"><div class="card-h"><div class="eyebrow">Nutrition so far today</div>' +
+    '<button class="link" data-act="nut-all">' + (S.nutAll ? 'Key only' : 'All ' + NUTRIENTS.length) + '</button>' +
+    '</div>' + body + '</div>';
+}
+
+function dayHTML() {
+  var day = currentDay();
+  var totals = sumNutrients(day.entries);
+  var h = '<div class="wrap">' + ribbonHTML(day.entries, false) +
+    '<div class="ribbon-legend"><span>05:00</span><span>each mark is one entry \u00b7 tap to jump</span><span>24:00</span></div>';
+
+  h += '<div class="card"><div class="eyebrow">Last night\'s sleep</div><div class="sleep">' +
+    '<label style="display:flex;align-items:center;gap:8px">' +
+    '<input class="numin" id="sleep-h" value="' + esc(day.sleepHours) + '" placeholder="7.5" inputmode="decimal">' +
+    '<span class="eyebrow">hours</span></label>' +
+    '<div style="display:flex;align-items:center;gap:8px"><span class="eyebrow">quality</span><div class="dots">';
+  for (var n = 1; n <= 5; n++) {
+    h += '<button class="dot" data-act="sleep-q" data-n="' + n + '" data-on="' +
+      (day.sleepQuality === n ? 1 : 0) + '" aria-label="Sleep quality ' + n + ' of 5">' + n + '</button>';
+  }
+  h += '</div></div></div></div>';
+
+  h += nutritionHTML(totals);
+
+  if (day.entries.length === 0) {
+    h += '<div class="empty"><div class="empty-t">Nothing logged ' +
+      (S.date === TODAY ? 'today' : 'this day') + '</div>' +
+      '<p class="empty-s">Log how you feel a few times a day \u2014 morning, after meals, evening.<br>' +
+      'Short and often beats thorough and occasional.</p></div>';
+  }
+
+  h += '<div class="tl">';
+  day.entries.forEach(function (e) {
+    var o = overallOf(e.overall), en = sumNutrients([e]);
+    h += '<div class="ent" id="ent-' + esc(e.id) + '">' +
+      '<div class="ent-time mono">' + esc(e.time) + '</div>' +
+      '<div class="ent-node" style="background:' + o.color + '"></div>' +
+      '<div class="ent-body" style="border-left-color:' + o.color + '">' +
+      '<div class="ent-top"><div class="ent-overall" style="color:' + o.color + '">' + esc(o.label) + '</div>' +
+      '<div style="display:flex;gap:2px">' +
+      '<button class="ent-del" data-act="edit-entry" data-id="' + esc(e.id) + '">edit</button>' +
+      '<button class="ent-del" data-act="del-entry" data-id="' + esc(e.id) + '">delete</button></div></div>';
+
+    if (e.symptoms.length) {
+      h += '<div class="row"><div class="row-k">felt</div><div class="row-v">' +
+        e.symptoms.map(function (s) {
+          return '<span class="sym">' + esc(s.name) + '<span class="sev" style="color:' +
+            (s.valence === 'pos' ? POS : NEG) + '">' + s.severity + '</span></span>';
+        }).join('') + '</div></div>';
+    }
+    if (e.meds.length) {
+      h += '<div class="row"><div class="row-k">took</div><div class="row-v">' +
+        esc(e.meds.map(function (m) { return m.name + (m.dose ? ' ' + m.dose : ''); }).join(', ')) +
+        '</div></div>';
+    }
+    if ((e.food || []).length) {
+      h += '<div class="row"><div class="row-k">ate</div><div class="row-v">' +
+        esc(e.food.map(foodLabel).join(', ')) +
+        (en ? '<span class="kcal"> \u00b7 ' + Math.round(en.kcal) + ' kcal \u00b7 ' +
+          fmtNum(en.protein_g) + 'g protein</span>' : '') + '</div></div>';
+    }
+    if (e.note) {
+      h += '<div class="row"><div class="row-k">note</div><div class="row-v note">' + esc(e.note) + '</div></div>';
+    }
+    h += '</div></div>';
+  });
+  h += '</div></div>';
+  return h;
+}
+
+function historyHTML() {
+  var withData = S.days.filter(function (d) { return d.entries.length > 0; }).slice(0, 60);
+  var h = '<div class="wrap"><div class="card"><div class="eyebrow">Every logged day, 05:00 to midnight</div>' +
+    '<p class="hint" style="margin-top:8px">Read down the columns. Bad afternoons that repeat show up as a vertical stripe.</p></div>' +
+    '<div style="margin-top:14px">';
+  if (!withData.length) {
+    h += '<div class="empty"><div class="empty-t">No history yet</div>' +
+      '<p class="empty-s">Days appear here once they have an entry.</p></div>';
+  }
+  withData.forEach(function (d) {
+    h += '<button class="hrow" data-act="goto-day" data-date="' + d.date + '">' +
+      '<span class="hdate">' + shortLabel(d.date) + '</span>' +
+      ribbonHTML(d.entries, true) +
+      '<span class="hcount">' + d.entries.length + '</span></button>';
+  });
+  return h + '</div></div>';
+}
+
+var RANGE_MODES = [
+  ['day',  'This day'],
+  ['7',    'Last 7 days'],
+  ['30',   'Last 30 days'],
+  ['all',  'Everything'],
+  ['custom', 'Pick dates']
+];
+
+function rangeBounds() {
+  var r = S.range;
+  if (r.mode === 'day')  return [S.date, S.date];
+  if (r.mode === '7')    return [shiftDate(TODAY, -6), TODAY];
+  if (r.mode === '30')   return [shiftDate(TODAY, -29), TODAY];
+  if (r.mode === 'custom') return [r.from || '0000-01-01', r.to || '9999-12-31'];
+  return ['0000-01-01', '9999-12-31'];
+}
+
+function rangeDays() {
+  var b = rangeBounds();
+  return S.days.filter(function (d) {
+    return d.entries.length > 0 && d.date >= b[0] && d.date <= b[1];
+  }).sort(function (a, b2) { return a.date < b2.date ? -1 : 1; });
+}
+
+function rangeLabel() {
+  var r = S.range;
+  if (r.mode === 'day') return S.date;
+  if (r.mode === '7') return 'last7-' + TODAY;
+  if (r.mode === '30') return 'last30-' + TODAY;
+  if (r.mode === 'custom') return (r.from || 'start') + '_' + (r.to || 'end');
+  return 'all-' + TODAY;
+}
+
+function exportHTML() {
+  var all = S.days.filter(function (d) { return d.entries.length > 0; });
+  var sel = rangeDays();
+  var entryCount = 0, foodCount = 0;
+  sel.forEach(function (d) {
+    entryCount += d.entries.length;
+    d.entries.forEach(function (e) { foodCount += (e.food || []).length; });
+  });
+
+  var h = '<div class="wrap"><div class="card"><div class="eyebrow">What to export</div><div class="btn-row">';
+  RANGE_MODES.forEach(function (m) {
+    h += '<button class="btn' + (S.range.mode === m[0] ? '' : ' ghost') +
+      '" data-act="range" data-mode="' + m[0] + '">' + m[1] + '</button>';
+  });
+  h += '</div>';
+
+  if (S.range.mode === 'custom') {
+    h += '<div class="addrow"><input class="tin" type="date" id="range-from" value="' + esc(S.range.from) +
+      '" aria-label="From date"><input class="tin" type="date" id="range-to" value="' + esc(S.range.to) +
+      '" aria-label="To date"></div>';
+  }
+  if (S.range.mode === 'day') {
+    h += '<p class="hint" style="margin-top:10px">Currently showing ' + longLabel(S.date) +
+      '. Change the day on the Day tab to export a different one.</p>';
+  }
+
+  h += '<div class="stat">' +
+    '<div><div class="stat-n">' + entryCount + '</div><div class="eyebrow">entries</div></div>' +
+    '<div><div class="stat-n">' + sel.length + '</div><div class="eyebrow">days</div></div>' +
+    '<div><div class="stat-n">' + foodCount + '</div><div class="eyebrow">foods</div></div></div>';
+  if (!sel.length) {
+    h += '<p class="hint" style="margin-top:10px">Nothing logged in that range.</p>';
+  }
+  h += '</div>';
+
+  h += '<div class="card"><div class="eyebrow">Spreadsheet export</div>' +
+    '<div class="btn-row">' +
+    '<button class="btn" data-act="ex-entries"' + (sel.length ? '' : ' disabled') + '>Entries CSV</button>' +
+    '<button class="btn" data-act="ex-daily"' + (sel.length ? '' : ' disabled') + '>Daily totals CSV</button>' +
+    '<button class="btn ghost" data-act="ex-text"' + (sel.length ? '' : ' disabled') + '>Show as text</button>' +
+    '</div></div>';
+
+  h += '<div class="card"><div class="eyebrow">Send it for analysis</div>' +
+    '<p class="hint" style="margin-top:8px">Puts a prompt and both tables in the box below. Select all, copy, paste into a new conversation. A single day is good for asking about one bad afternoon; a month is what you want for finding patterns.</p>' +
+    '<div class="btn-row"><button class="btn" data-act="ex-prompt"' + (sel.length ? '' : ' disabled') +
+    '>Build analysis prompt</button>' +
+    (S.exportOut ? '<button class="btn ghost" data-act="ex-clear">Clear</button>' : '') + '</div>' +
+    (S.exportOut ? '<textarea class="out" readonly id="ex-out">' + esc(S.exportOut) + '</textarea>' : '') +
+    '</div>';
+
+  h += '<div class="card"><div class="eyebrow">Backup \u2014 always everything</div>' +
+    '<p class="hint" style="margin-top:8px">Ignores the range above on purpose: a partial backup isn\'t a backup. ' +
+    all.length + (all.length === 1 ? ' day' : ' days') + ' on file. Everything lives in this browser only, ' +
+    'so clearing site data or switching phones loses the lot. Download one weekly.</p>' +
+    '<div class="btn-row"><button class="btn" data-act="ex-backup">Download backup</button>' +
+    '<button class="btn ghost" data-act="ex-restore">Restore from file</button>' +
+    '<input type="file" id="restore-file" accept="application/json,.json" style="display:none"></div></div>';
+
+  return h + '</div>';
+}
+
+function setupHTML() {
+  var h = '<div class="wrap">';
+
+  /* --- account --- */
+  h += '<div class="card"><div class="card-h"><div class="eyebrow">Sync across devices</div>' +
+    (cloudReady() ? '<button class="link" data-act="cloud-sync">Sync now</button>' : '') + '</div>' +
+    '<p class="hint" style="margin-top:8px" id="cloud-status">' + cloudStatusHTML() + '</p>';
+
+  if (!S.cloud.url || !S.cloud.anonKey) {
+    h += '<input class="keyin" id="cloud-url" value="' + esc(S.cloud.url) +
+      '" placeholder="https://xxxx.supabase.co">' +
+      '<input class="keyin" id="cloud-key" value="' + esc(S.cloud.anonKey) + '" placeholder="anon public key">' +
+      '<p class="hint" style="margin-top:9px">From your Supabase project: Settings \u2192 API. ' +
+      'The anon key is meant to be public \u2014 row-level security is what keeps your data yours.</p>' +
+      '<div class="btn-row"><button class="btn" data-act="cloud-config">Connect project</button></div>';
+  } else if (!S.user) {
+    h += '<div class="btn-row"><button class="btn" data-act="cloud-google">Sign in with Google</button></div>' +
+      '<div class="addrow"><input class="tin" id="cloud-email" type="email" placeholder="you@example.com" ' +
+      'autocomplete="email"><button class="add" data-act="cloud-email">Email a link</button></div>' +
+      '<p class="hint" style="margin-top:8px">Either works. The emailed link needs no password and no Google account.</p>' +
+      '<div class="btn-row"><button class="btn ghost" data-act="cloud-forget">Disconnect project</button></div>';
+  } else {
+    h += '<div class="btn-row"><button class="btn" data-act="cloud-sync">Sync now</button>' +
+      '<button class="btn ghost" data-act="cloud-signout">Sign out</button></div>' +
+      '<p class="hint" style="margin-top:10px">Logging works offline. Anything you enter without a connection ' +
+      'syncs the next time the app is open and online.</p>';
+  }
+  h += '</div>';
+
+  h += '<div class="card"><div class="eyebrow">USDA API key</div>' +
+    '<input class="keyin" id="usda-key" value="' + esc(S.settings.usdaKey) + '" placeholder="paste your free key">' +
+    '<p class="hint" style="margin-top:9px">Free and instant, no card, from ' +
+    '<a href="https://fdc.nal.usda.gov/api-key-signup.html" target="_blank" rel="noopener">fdc.nal.usda.gov</a>. ' +
+    '1,000 lookups an hour. Stored in this browser only \u2014 don\'t commit it to the repo.</p>' +
+    '<div class="btn-row"><button class="btn" data-act="usda-save">Save key</button>' +
+    '<button class="btn ghost" data-act="usda-test">Test connection</button></div>' +
+    '<p class="hint" style="margin-top:10px" id="usda-status"></p></div>';
+
+  h += '<div class="card"><div class="card-h"><div class="eyebrow">Your food list</div>' +
+    '<span class="eyebrow">' + S.savedFoods.length + ' saved</span></div>' +
+    '<p class="hint" style="margin-top:8px">Anything you look up once is reusable with a single tap.</p>';
+  if (S.savedFoods.length) {
+    h += '<div class="taken" style="margin-top:10px">' + S.savedFoods.map(function (s, i) {
+      return '<span class="taken-i"><span class="taken-n">' + esc(s.name) +
+        (s.matched ? '<span class="hint" style="display:block;font-size:11px">' + esc(s.matched) + '</span>' : '') +
+        '</span><span class="taken-m">' + Math.round(s.per100.kcal) + ' kcal/100g</span>' +
+        '<button class="taken-x" data-act="del-saved" data-i="' + i + '" aria-label="Remove">\u00d7</button></span>';
+    }).join('') + '</div>';
+  }
+  h += '</div>';
+
+  h += '<div class="card"><div class="eyebrow">Storage</div><p class="hint" style="margin-top:8px">' +
+    (store.ok
+      ? 'Saving to this browser. Nothing is sent anywhere except food names, which go to USDA when you search.'
+      : 'This browser is blocking local storage, so nothing will persist after you close the page. On a normal web host it works.') +
+    '</p><div class="btn-row"><button class="btn danger" data-act="wipe">Erase everything</button></div></div></div>';
+  return h;
+}
+
+function renderApp() {
+  var h = '<header class="hdr"><div class="hdr-in"><div class="hdr-row"><div class="datenav">' +
+    '<div class="date">' + longLabel(S.date) + '</div>' +
+    (S.date !== TODAY ? '<button class="link" data-act="today">Today</button>' : '') + '</div>';
+  if (S.tab === 'day') {
+    h += '<div style="display:flex;gap:5px">' +
+      '<button class="nav-btn" data-act="prev-day" aria-label="Previous day">\u2190</button>' +
+      '<button class="nav-btn" data-act="next-day" aria-label="Next day"' +
+      (S.date >= TODAY ? ' disabled' : '') + '>\u2192</button></div>';
+  }
+  h += '</div><nav class="tabs">';
+  [['day','Day'],['history','History'],['export','Export'],['setup','Setup']].forEach(function (t) {
+    h += '<button class="tab" data-act="tab" data-tab="' + t[0] + '" data-on="' +
+      (S.tab === t[0] ? 1 : 0) + '">' + t[1] + '</button>';
+  });
+  h += '<span style="flex:1"></span>' + syncChipHTML() + '</nav></div></header>';
+
+  if (S.tab === 'day') h += dayHTML();
+  else if (S.tab === 'history') h += historyHTML();
+  else if (S.tab === 'export') h += exportHTML();
+  else h += setupHTML();
+
+  if (S.tab === 'day') {
+    h += '<div class="fab-bar"><button class="fab" data-act="new-entry">Log entry ' +
+      '<span class="fab-t">' + nowTime() + '</span></button></div>';
+  }
+  fill('#app', h);
+}
+
+/* ================= sheet ================= */
+
+function symChipsHTML() {
+  function group(list) {
+    return '<div class="chips">' + list.map(function (s) {
+      var cur = null;
+      for (var i = 0; i < SH.symptoms.length; i++) if (SH.symptoms[i].name === s.name) cur = SH.symptoms[i];
+      return '<span class="chip" data-on="' + (cur ? 1 : 0) + '" data-manage="' + (SH.manage ? 1 : 0) + '">' +
+        '<button data-act="' + (SH.manage ? 'sym-flip' : 'sym-toggle') + '" data-name="' + esc(s.name) + '"' +
+        ' style="display:inline-flex;align-items:center;gap:7px">' +
+        '<i class="chip-v" style="background:' + (s.valence === 'pos' ? POS : NEG) + '"></i>' +
+        esc(s.name) + (cur && !SH.manage ? '<span class="chip-sev">' + cur.severity + '</span>' : '') +
+        '</button>' +
+        (SH.manage ? '<button class="chip-x" data-act="sym-del" data-name="' + esc(s.name) +
+          '" aria-label="Delete">\u00d7</button>' : '') +
+        '</span>';
+    }).join('') + '</div>';
+  }
+  var negs = S.library.filter(function (s) { return s.valence === 'neg'; });
+  var poss = S.library.filter(function (s) { return s.valence === 'pos'; });
+  return (SH.manage ? '<p class="hint" style="margin-bottom:9px">Tap a symptom to flip it between negative and positive. \u00d7 removes it for good.</p>' : '') +
+    (negs.length ? group(negs) : '') +
+    (negs.length && poss.length ? '<div style="height:8px"></div>' : '') +
+    (poss.length ? group(poss) : '');
+}
+
+function sevListHTML() {
+  if (!SH.symptoms.length) return '';
+  return '<div class="blk-h"><div class="eyebrow">Intensity</div><div class="eyebrow">1 slight \u2014 5 strong</div></div>' +
+    SH.symptoms.map(function (s) {
+      var dots = '';
+      for (var n = 1; n <= 5; n++) {
+        var on = s.severity === n;
+        var c = s.valence === 'pos' ? POS : NEG;
+        dots += '<button class="sev-d" data-act="sev" data-name="' + esc(s.name) + '" data-n="' + n + '"' +
+          (on ? ' style="background:' + c + ';border-color:' + c + ';color:#fff"' : '') + '>' + n + '</button>';
+      }
+      return '<div class="sev-row"><div class="sev-name">' + esc(s.name) + '</div>' +
+        '<div class="sev-dots">' + dots + '</div></div>';
+    }).join('');
+}
+
+function medListHTML() {
+  var h = '';
+  if (SH.meds.length) {
+    h += '<div class="chips" style="margin-bottom:9px">' + SH.meds.map(function (m, i) {
+      return '<span class="taken-i inline">' + esc(m.name + (m.dose ? ' \u00b7 ' + m.dose : '')) +
+        '<button class="taken-x" data-act="med-del" data-i="' + i + '" aria-label="Remove">\u00d7</button></span>';
+    }).join('') + '</div>';
+  }
+  if (S.recentMeds.length) {
+    h += '<div class="chips">' + S.recentMeds.slice(0, 8).map(function (m, i) {
+      return '<button class="chip" data-act="med-recent" data-i="' + i + '">+ ' +
+        esc(m.name + (m.dose ? ' ' + m.dose : '')) + '</button>';
+    }).join('') + '</div>';
+  }
+  return h;
+}
+
+function foodListHTML() {
+  var h = '';
+  if (SH.food.length) {
+    h += '<div class="taken">' + SH.food.map(function (f) {
+      var n = nutrientsOf(f);
+      return '<span class="taken-i"><span class="taken-n">' + esc(foodLabel(f)) +
+        (f.matched ? '<span class="hint" style="display:block;font-size:11px">' + esc(f.matched) + '</span>' : '') +
+        '</span>' + (n ? '<span class="taken-m">' + Math.round(n.kcal) + ' kcal</span>' : '') +
+        '<span class="src" data-s="' + esc(f.source) + '">' + (f.source === 'usda' ? 'USDA' : 'manual') + '</span>' +
+        '<button class="taken-x" data-act="food-del" data-fid="' + esc(f.fid) + '" aria-label="Remove">\u00d7</button></span>';
+    }).join('') + '</div>';
+  }
+  if (S.savedFoods.length && !SH.manual) {
+    h += '<div class="chips">' + S.savedFoods.slice(0, 10).map(function (s, i) {
+      return '<button class="chip" data-act="food-saved" data-i="' + i + '">+ ' +
+        (s.lastGrams ? s.lastGrams + 'g ' : '') + esc(s.name) + '</button>';
+    }).join('') + '</div>';
+  }
+  return h;
+}
+
+function foodResultsHTML() {
+  if (SH.status && !SH.results) return '<p class="hint" style="margin-top:8px">' + esc(SH.status) + '</p>';
+  if (!SH.results || !SH.results.length) return SH.status ? '<p class="hint" style="margin-top:8px">' + esc(SH.status) + '</p>' : '';
+  var g = Math.max(1, parseFloat(val('#food-g')) || 100);
+  return '<div class="results">' + SH.results.map(function (r, i) {
+    return '<button class="res" data-act="food-pick" data-i="' + i + '">' +
+      '<span class="res-t">' + esc(r.description) + '<div class="res-src">' + esc(r.dataType) + '</div></span>' +
+      '<span class="res-k">' + Math.round((r.per100.kcal || 0) * g / 100) + ' kcal</span></button>';
+  }).join('') + '</div>';
+}
+
+function manualHTML() {
+  if (!SH.manual) return '';
+  var list = SH.manualAll ? NUTRIENTS : KEY_NUTRIENTS;
+  return '<div class="card" style="margin-top:10px"><div class="card-h">' +
+    '<div class="eyebrow">Values for the amount above</div>' +
+    '<button class="link" data-act="manual-all">' + (SH.manualAll ? 'Key only' : 'All ' + NUTRIENTS.length) + '</button></div>' +
+    '<div class="nut-grid">' + list.map(function (n) {
+      return '<label class="nut" style="display:flex;align-items:center;gap:8px;border-bottom:none">' +
+        '<span class="nut-l" style="flex:1">' + esc(n.label) + ' <span class="nut-u">' + n.unit + '</span></span>' +
+        '<input class="tin sm" style="flex:0 0 74px" inputmode="decimal" data-mk="' + n.k + '" value="' +
+        esc(SH.manualVals[n.k] || '') + '"></label>';
+    }).join('') + '</div>' +
+    '<p class="hint" style="margin-top:10px">Leave anything blank you don\'t know. Saved to your food list so you only do this once.</p></div>';
+}
+
+function renderSheet() {
+  if (!SH) { fill('#sheet-root', ''); document.body.style.overflow = ''; return; }
+  document.body.style.overflow = 'hidden';
+  var h = '<div class="scrim" data-act="close-sheet"></div><div class="sheet" role="dialog" aria-label="Log an entry">' +
+    '<div class="sheet-hdr"><div class="eyebrow">' + (SH.editing ? 'Edit entry' : 'New entry') + '</div>' +
+    '<button class="link" data-act="close-sheet">Cancel</button></div><div class="sheet-body">' +
+
+    '<div class="blk"><div class="blk-h"><div class="eyebrow">Time</div>' +
+    '<button class="link" data-act="set-now">Set to now</button></div>' +
+    '<input class="timein" id="sh-time" value="' + esc(SH.time) + '" placeholder="09:00"></div>' +
+
+    '<div class="blk"><div class="blk-h"><div class="eyebrow">How you feel overall</div></div>' +
+    '<div class="scale" id="sh-scale">' + OVERALL.map(function (o) {
+      return '<button class="scale-b" data-act="overall" data-v="' + o.v + '" data-on="' +
+        (SH.overall === o.v ? 1 : 0) + '"><i style="background:' + o.color + '"></i><span>' + o.label + '</span></button>';
+    }).join('') + '</div></div>' +
+
+    '<div class="blk"><div class="blk-h"><div class="eyebrow">Symptoms present</div>' +
+    '<button class="link" data-act="manage">' + (SH.manage ? 'Done editing' : 'Edit list') + '</button></div>' +
+    '<div id="sh-chips">' + symChipsHTML() + '</div>' +
+    '<div class="addrow"><input class="tin" id="sh-newsym" placeholder="Add a symptom to your list">' +
+    '<div class="seg" role="group" aria-label="Symptom type">' +
+    '<button data-act="newval" data-v="neg" data-on="' + (SH.newVal === 'neg' ? 1 : 0) + '"' +
+    (SH.newVal === 'neg' ? ' style="background:' + NEG + '"' : '') + '>Negative</button>' +
+    '<button data-act="newval" data-v="pos" data-on="' + (SH.newVal === 'pos' ? 1 : 0) + '"' +
+    (SH.newVal === 'pos' ? ' style="background:' + POS + '"' : '') + '>Positive</button></div>' +
+    '<button class="add" data-act="add-sym">Add</button></div>' +
+    '<p class="hint" style="margin-top:8px">Anything you add stays in your list for next time.</p></div>' +
+
+    '<div class="blk" id="sh-sev">' + sevListHTML() + '</div>' +
+
+    '<div class="blk"><div class="blk-h"><div class="eyebrow">Medication / supplements</div></div>' +
+    '<div id="sh-meds">' + medListHTML() + '</div>' +
+    '<div class="addrow"><input class="tin" id="sh-medname" placeholder="Name">' +
+    '<input class="tin sm" id="sh-meddose" placeholder="50mg">' +
+    '<button class="add" data-act="add-med">Add</button></div></div>' +
+
+    '<div class="blk"><div class="blk-h"><div class="eyebrow">Food &amp; drink</div>' +
+    '<button class="link" data-act="manual-toggle">' + (SH.manual ? 'Search instead' : 'Enter manually') + '</button></div>' +
+    '<div id="sh-foods">' + foodListHTML() + '</div>' +
+    '<div class="addrow"><input class="tin sm" id="food-g" value="' + esc(SH.grams) + '" placeholder="150" inputmode="decimal" aria-label="Grams">' +
+    '<input class="tin" id="food-q" placeholder="Chicken breast" aria-label="Food name">' +
+    '<button class="add" data-act="' + (SH.manual ? 'manual-save' : 'food-search') + '">' +
+    (SH.manual ? 'Save' : 'Search') + '</button></div>' +
+    '<p class="hint" style="margin-top:7px">Grams first, then the food. Weigh what you can \u2014 it\'s the difference between real numbers and guesses.</p>' +
+    '<div id="sh-results">' + foodResultsHTML() + '</div>' +
+    '<div id="sh-manual">' + manualHTML() + '</div></div>' +
+
+    '<div class="blk"><div class="blk-h"><div class="eyebrow">Anything else</div></div>' +
+    '<textarea class="ta" id="sh-note" placeholder="Context worth remembering \u2014 stress, exercise, weather, a bad night.">' +
+    esc(SH.note) + '</textarea></div>' +
+
+    '</div><div class="save-bar"><button class="fab" data-act="save-entry">' +
+    (SH.editing ? 'Save changes' : 'Save entry') + '</button></div></div>';
+  fill('#sheet-root', h);
+}
+
+/* keep typed text when we repaint parts of the sheet */
+function grabSheetInputs() {
+  if (!SH) return;
+  var t = $('#sh-time'); if (t) SH.time = t.value;
+  var g = $('#food-g'); if (g) SH.grams = g.value;
+  var nt = $('#sh-note'); if (nt) SH.note = nt.value;
+  if (SH.manual) {
+    document.querySelectorAll('[data-mk]').forEach(function (el) {
+      SH.manualVals[el.getAttribute('data-mk')] = el.value;
+    });
+  }
+}
+
+function openSheet(entry) {
+  SH = {
+    editing: !!entry,
+    id: entry ? entry.id : uid(),
+    time: entry ? entry.time : nowTime(),
+    overall: entry ? entry.overall : 3,
+    symptoms: entry ? JSON.parse(JSON.stringify(entry.symptoms)) : [],
+    meds: entry ? JSON.parse(JSON.stringify(entry.meds)) : [],
+    food: entry ? JSON.parse(JSON.stringify(entry.food || [])) : [],
+    note: entry ? entry.note : '',
+    manage: false, newVal: 'neg',
+    grams: '100', results: null, status: '',
+    manual: false, manualAll: false, manualVals: {}
+  };
+  renderSheet();
+}
+
+/* ================= actions ================= */
+
+var ACT = {
+  tab: function (d) { S.tab = d.tab; S.exportOut = ''; renderApp(); window.scrollTo(0, 0); },
+  today: function () { S.date = TODAY; renderApp(); },
+  'prev-day': function () { S.date = shiftDate(S.date, -1); renderApp(); },
+  'next-day': function () { if (S.date < TODAY) { S.date = shiftDate(S.date, 1); renderApp(); } },
+  'goto-day': function (d) { S.date = d.date; S.tab = 'day'; renderApp(); window.scrollTo(0, 0); },
+  'nut-all': function () { S.nutAll = !S.nutAll; renderApp(); },
+  'sleep-q': function (d) {
+    var day = currentDay(), n = Number(d.n);
+    persist(Object.assign({}, day, { sleepQuality: day.sleepQuality === n ? 0 : n,
+      sleepHours: val('#sleep-h') }));
+    renderApp();
+  },
+  jump: function (d) {
+    var el = document.getElementById('ent-' + d.id);
+    if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  },
+  'new-entry': function () { openSheet(null); },
+  'edit-entry': function (d) {
+    var day = currentDay();
+    for (var i = 0; i < day.entries.length; i++) if (day.entries[i].id === d.id) openSheet(day.entries[i]);
+  },
+  'del-entry': function (d) {
+    var day = currentDay();
+    persist(Object.assign({}, day, { entries: day.entries.filter(function (e) { return e.id !== d.id; }) }));
+    renderApp();
+  },
+
+  /* --- sheet --- */
+  'close-sheet': function () { SH = null; renderSheet(); },
+  'set-now': function () { grabSheetInputs(); SH.time = nowTime(); renderSheet(); },
+  overall: function (d) {
+    grabSheetInputs(); SH.overall = Number(d.v);
+    fill('#sh-scale', OVERALL.map(function (o) {
+      return '<button class="scale-b" data-act="overall" data-v="' + o.v + '" data-on="' +
+        (SH.overall === o.v ? 1 : 0) + '"><i style="background:' + o.color + '"></i><span>' + o.label + '</span></button>';
+    }).join(''));
+  },
+  manage: function () { grabSheetInputs(); SH.manage = !SH.manage; renderSheet(); },
+  newval: function (d) { grabSheetInputs(); SH.newVal = d.v; renderSheet(); },
+  'sym-toggle': function (d) {
+    var has = SH.symptoms.some(function (x) { return x.name === d.name; });
+    if (has) SH.symptoms = SH.symptoms.filter(function (x) { return x.name !== d.name; });
+    else {
+      var lib = S.library.filter(function (s) { return s.name === d.name; })[0];
+      SH.symptoms.push({ name: d.name, valence: lib ? lib.valence : 'neg', severity: 3 });
+    }
+    fill('#sh-chips', symChipsHTML());
+    fill('#sh-sev', sevListHTML());
+  },
+  'sym-flip': function (d) {
+    S.library = S.library.map(function (s) {
+      return s.name === d.name ? { name: s.name, valence: s.valence === 'neg' ? 'pos' : 'neg' } : s;
+    });
+    store.set('symptom-library', S.library);
+    touchPrefs();
+    SH.symptoms = SH.symptoms.map(function (x) {
+      return x.name === d.name ? Object.assign({}, x, { valence: x.valence === 'neg' ? 'pos' : 'neg' }) : x;
+    });
+    fill('#sh-chips', symChipsHTML());
+    fill('#sh-sev', sevListHTML());
+  },
+  'sym-del': function (d) {
+    S.library = S.library.filter(function (s) { return s.name !== d.name; });
+    store.set('symptom-library', S.library);
+    touchPrefs();
+    SH.symptoms = SH.symptoms.filter(function (x) { return x.name !== d.name; });
+    fill('#sh-chips', symChipsHTML());
+    fill('#sh-sev', sevListHTML());
+  },
+  'add-sym': function () {
+    var n = val('#sh-newsym').trim();
+    if (!n) return;
+    if (!S.library.some(function (s) { return s.name.toLowerCase() === n.toLowerCase(); })) {
+      S.library = S.library.concat([{ name: n, valence: SH.newVal }]);
+      store.set('symptom-library', S.library);
+      touchPrefs();
+    }
+    if (!SH.symptoms.some(function (x) { return x.name === n; }))
+      SH.symptoms.push({ name: n, valence: SH.newVal, severity: 3 });
+    $('#sh-newsym').value = '';
+    fill('#sh-chips', symChipsHTML());
+    fill('#sh-sev', sevListHTML());
+  },
+  sev: function (d) {
+    SH.symptoms = SH.symptoms.map(function (x) {
+      return x.name === d.name ? Object.assign({}, x, { severity: Number(d.n) }) : x;
+    });
+    fill('#sh-sev', sevListHTML());
+    fill('#sh-chips', symChipsHTML());
+  },
+  'add-med': function () {
+    var n = val('#sh-medname').trim();
+    if (!n) return;
+    SH.meds.push({ name: n, dose: val('#sh-meddose').trim() });
+    $('#sh-medname').value = ''; $('#sh-meddose').value = '';
+    fill('#sh-meds', medListHTML());
+  },
+  'med-del': function (d) { SH.meds.splice(Number(d.i), 1); fill('#sh-meds', medListHTML()); },
+  'med-recent': function (d) {
+    var m = S.recentMeds[Number(d.i)];
+    SH.meds.push({ name: m.name, dose: m.dose });
+    fill('#sh-meds', medListHTML());
+  },
+
+  'manual-toggle': function () { grabSheetInputs(); SH.manual = !SH.manual; SH.results = null; SH.status = ''; renderSheet(); },
+  'manual-all': function () { grabSheetInputs(); SH.manualAll = !SH.manualAll; fill('#sh-manual', manualHTML()); },
+  'food-search': function () {
+    var q = val('#food-q').trim();
+    if (!q) return;
+    if (!S.settings.usdaKey) {
+      SH.status = 'Add a free USDA key in Setup, or enter values manually.';
+      SH.results = null; fill('#sh-results', foodResultsHTML()); return;
+    }
+    SH.status = 'Searching\u2026'; SH.results = null;
+    fill('#sh-results', foodResultsHTML());
+    usdaSearch(q, S.settings.usdaKey).then(function (r) {
+      SH.results = r;
+      SH.status = r.length ? '' : 'No match. Try a simpler name, or enter it manually.';
+      fill('#sh-results', foodResultsHTML());
+    }).catch(function (e) {
+      SH.results = null;
+      SH.status = e.message + '. You can still enter values manually.';
+      fill('#sh-results', foodResultsHTML());
+    });
+  },
+  'food-pick': function (d) {
+    var r = SH.results[Number(d.i)];
+    var g = Math.max(1, parseFloat(val('#food-g')) || 100);
+    var name = val('#food-q').trim() || r.description;
+    SH.food.push({ fid: uid(), name: name, grams: g, per100: r.per100, source: 'usda', matched: r.description });
+    saveFood({ name: name, per100: r.per100, source: 'usda', matched: r.description, lastGrams: g });
+    SH.results = null; SH.status = '';
+    $('#food-q').value = '';
+    fill('#sh-foods', foodListHTML());
+    fill('#sh-results', '');
+  },
+  'food-saved': function (d) {
+    var s = S.savedFoods[Number(d.i)];
+    SH.food.push({ fid: uid(), name: s.name, grams: s.lastGrams || 100, per100: s.per100,
+      source: s.source, matched: s.matched });
+    fill('#sh-foods', foodListHTML());
+  },
+  'food-del': function (d) {
+    SH.food = SH.food.filter(function (f) { return f.fid !== d.fid; });
+    fill('#sh-foods', foodListHTML());
+  },
+  'manual-save': function () {
+    grabSheetInputs();
+    var name = val('#food-q').trim();
+    if (!name) { SH.status = 'Give it a name first.'; fill('#sh-results', foodResultsHTML()); return; }
+    var g = Math.max(1, parseFloat(val('#food-g')) || 100);
+    var per100 = blank();
+    NUT_KEYS.forEach(function (k) {
+      var v = parseFloat(SH.manualVals[k]);
+      if (!isNaN(v)) per100[k] = (v / g) * 100;
+    });
+    SH.food.push({ fid: uid(), name: name, grams: g, per100: per100, source: 'manual', matched: null });
+    saveFood({ name: name, per100: per100, source: 'manual', matched: null, lastGrams: g });
+    SH.manualVals = {}; SH.manual = false; SH.status = '';
+    $('#food-q').value = '';
+    renderSheet();
+  },
+
+  'save-entry': function () {
+    grabSheetInputs();
+    var day = currentDay();
+    var entry = {
+      id: SH.id, time: (SH.time || '').trim() || nowTime(), overall: SH.overall,
+      symptoms: SH.symptoms, meds: SH.meds, food: SH.food, note: (SH.note || '').trim()
+    };
+    var rest = day.entries.filter(function (e) { return e.id !== entry.id; });
+    persist(Object.assign({}, day, {
+      entries: rest.concat([entry]).sort(function (a, b) { return toMinutes(a.time) - toMinutes(b.time); }),
+      sleepHours: $('#sleep-h') ? val('#sleep-h') : day.sleepHours
+    }));
+    var seen = {}, meds = [];
+    entry.meds.concat(S.recentMeds).forEach(function (m) {
+      var k = m.name + '|' + m.dose;
+      if (!seen[k]) { seen[k] = 1; meds.push(m); }
+    });
+    S.recentMeds = meds.slice(0, 14);
+    store.set('recent-meds', S.recentMeds);
+    touchPrefs();
+    SH = null; renderSheet(); renderApp();
+  },
+
+  /* --- export --- */
+  'ex-backup': function () {
+    var d = S.days.filter(function (x) { return x.entries.length; });
+    if (!download('symptom-backup-' + TODAY + '.json', JSON.stringify(d, null, 2), 'application/json'))
+      toast('Download blocked by the browser.');
+  },
+  range: function (d) {
+    S.range.mode = d.mode;
+    S.exportOut = '';
+    renderApp();
+  },
+  'ex-entries': function () {
+    var d = rangeDays();
+    if (!download('symptom-entries-' + rangeLabel() + '.csv', buildEntriesCSV(d), 'text/csv'))
+      toast('Download blocked by the browser.');
+  },
+  'ex-daily': function () {
+    var d = rangeDays();
+    if (!download('symptom-daily-' + rangeLabel() + '.csv', buildDailyCSV(d), 'text/csv'))
+      toast('Download blocked by the browser.');
+  },
+  'ex-text': function () { S.exportOut = bothTables(); renderApp(); },
+  'ex-prompt': function () { S.exportOut = PROMPT + bothTables(); renderApp(); },
+  'ex-clear': function () { S.exportOut = ''; renderApp(); },
+  'ex-restore': function () { var f = $('#restore-file'); if (f) f.click(); },
+
+  /* --- setup --- */
+  'cloud-config': function () {
+    var url = val('#cloud-url').trim().replace(/\/+$/, '');
+    var key = val('#cloud-key').trim();
+    if (!url || !key) { toast('Both the project URL and the anon key are needed.'); return; }
+    S.cloud = { url: url, anonKey: key };
+    store.set('cloud', S.cloud);
+    sb = null;
+    loadSupabase().then(function () { renderApp(); toast('Project connected. Now sign in.'); })
+      .catch(function (e) { toast('Could not connect: ' + e.message); });
+  },
+  'cloud-forget': function () {
+    S.cloud = { url: '', anonKey: '' };
+    store.set('cloud', S.cloud);
+    sb = null; S.user = null; setSync('off');
+    renderApp();
+  },
+  'cloud-google': function () {
+    loadSupabase().then(function (c) {
+      return c.auth.signInWithOAuth({ provider: 'google',
+        options: { redirectTo: window.location.href.split('#')[0] } });
+    }).catch(function (e) { toast('Sign-in failed: ' + e.message); });
+  },
+  'cloud-email': function () {
+    var email = val('#cloud-email').trim();
+    if (!email) { toast('Enter your email address first.'); return; }
+    loadSupabase().then(function (c) {
+      return c.auth.signInWithOtp({ email: email,
+        options: { emailRedirectTo: window.location.href.split('#')[0] } });
+    }).then(function (r) {
+      if (r && r.error) throw r.error;
+      toast('Link sent. Check your email on this device.');
+    }).catch(function (e) { toast('Could not send: ' + e.message); });
+  },
+  'cloud-signout': function () {
+    if (!sb) return;
+    sb.auth.signOut().then(function () {
+      S.user = null; setSync('off'); renderApp();
+      toast('Signed out. Your data stays on this device.');
+    });
+  },
+  'cloud-sync': function () {
+    if (!cloudReady()) { toast('Sign in first.'); return; }
+    syncAll().then(function () { toast('Synced.'); });
+  },
+
+  'usda-save': function () {
+    S.settings.usdaKey = val('#usda-key').trim();
+    store.set('settings', S.settings);
+    toast('Key saved.');
+  },
+  'usda-test': function () {
+    S.settings.usdaKey = val('#usda-key').trim();
+    store.set('settings', S.settings);
+    if (!S.settings.usdaKey) { fill('#usda-status', 'Paste a key first.'); return; }
+    fill('#usda-status', 'Testing\u2026');
+    usdaSearch('chicken breast raw', S.settings.usdaKey).then(function (r) {
+      fill('#usda-status', r.length
+        ? 'Working \u2014 top match "' + esc(r[0].description) + '", ' +
+          Math.round(r[0].per100.kcal) + ' kcal per 100 g.'
+        : 'Connected, but no results came back.');
+    }).catch(function (e) {
+      fill('#usda-status', 'Failed: ' + esc(e.message));
+    });
+  },
+  'del-saved': function (d) {
+    S.savedFoods.splice(Number(d.i), 1);
+    store.set('saved-foods', S.savedFoods);
+    touchPrefs();
+    renderApp();
+  },
+  wipe: function () {
+    var cloudToo = cloudReady();
+    var m = cloudToo
+      ? 'Erase every entry, symptom and saved food \u2014 on this device AND in the cloud, for every device? This cannot be undone.'
+      : 'Erase every entry, symptom and saved food on this device? This cannot be undone.';
+    if (!confirm(m)) return;
+    if (cloudToo) {
+      var uid = S.user.id;
+      sb.from('days').delete().eq('user_id', uid).then(function () {
+        return sb.from('prefs').delete().eq('user_id', uid);
+      }).catch(function () { toast('Local data erased, but the cloud copy could not be reached.'); });
+    }
+    store.keys('').forEach(function (k) { if (k !== 'cloud') store.del(k); });
+    S.days = []; S.library = DEFAULT_SYMPTOMS; S.recentMeds = [];
+    S.savedFoods = []; S.settings = { usdaKey: '' };
+    renderApp(); toast('Everything erased.');
+  }
+};
+
+function bothTables() {
+  var d = rangeDays();
+  var span = d.length ? d[0].date + ' to ' + d[d.length - 1].date : 'no data';
+  return 'Covering ' + span + ' (' + d.length + (d.length === 1 ? ' day' : ' days') + ').\n\n' +
+    '== ENTRIES ==\n' + buildEntriesCSV(d) + '\n\n== DAILY TOTALS ==\n' + buildDailyCSV(d);
+}
+
+function saveFood(f) {
+  var rest = S.savedFoods.filter(function (s) { return s.name.toLowerCase() !== f.name.toLowerCase(); });
+  S.savedFoods = [f].concat(rest).slice(0, 60);
+  store.set('saved-foods', S.savedFoods);
+  touchPrefs();
+}
+
+/* ================= wiring ================= */
+
+document.addEventListener('click', function (e) {
+  var t = e.target.closest('[data-act]');
+  if (!t) return;
+  var act = t.getAttribute('data-act');
+  if (!ACT[act]) return;
+  e.preventDefault();
+  ACT[act](t.dataset);
+});
+
+document.addEventListener('keydown', function (e) {
+  if (e.key !== 'Enter') return;
+  var id = e.target.id;
+  if (id === 'sh-newsym') { e.preventDefault(); ACT['add-sym'](); }
+  else if (id === 'sh-medname' || id === 'sh-meddose') { e.preventDefault(); ACT['add-med'](); }
+  else if (id === 'food-q') {
+    e.preventDefault();
+    SH.manual ? ACT['manual-save']() : ACT['food-search']();
+  }
+  else if (e.key === 'Escape' && SH) { SH = null; renderSheet(); }
+});
+
+document.addEventListener('change', function (e) {
+  if (e.target.id === 'sleep-h') {
+    var day = currentDay();
+    persist(Object.assign({}, day, { sleepHours: e.target.value }));
+  }
+  if (e.target.id === 'range-from') { S.range.from = e.target.value; S.exportOut = ''; renderApp(); }
+  if (e.target.id === 'range-to') { S.range.to = e.target.value; S.exportOut = ''; renderApp(); }
+  if (e.target.id === 'restore-file') {
+    var file = e.target.files && e.target.files[0];
+    if (!file) return;
+    var r = new FileReader();
+    r.onload = function () {
+      try {
+        var parsed = JSON.parse(r.result);
+        var list = Array.isArray(parsed) ? parsed : parsed.days;
+        if (!Array.isArray(list)) throw new Error('bad');
+        var n = 0, byDate = {};
+        S.days.forEach(function (d) { byDate[d.date] = d; });
+        list.forEach(function (d) {
+          if (!d || !d.date || !Array.isArray(d.entries)) return;
+          byDate[d.date] = d; store.set('days:' + d.date, d); n++;
+        });
+        S.days = Object.keys(byDate).map(function (k) { return byDate[k]; })
+          .sort(function (a, b) { return a.date < b.date ? 1 : -1; });
+        renderApp();
+        toast('Restored ' + n + (n === 1 ? ' day.' : ' days.'));
+      } catch (err) {
+        toast('That file did not parse. It needs to be a backup exported from here.');
+      }
+    };
+    r.readAsText(file);
+    e.target.value = '';
+  }
+});
+
+load();
+renderApp();
+cloudBoot();
+
+document.addEventListener('visibilitychange', function () {
+  if (!document.hidden && cloudReady()) syncAll();
+});
+window.addEventListener('online', function () { if (cloudReady()) syncAll(); });
+
+setInterval(function () { if (S.tab === 'day' && !SH) renderApp(); }, 60000);
+
+})();
+</script>
+</body>
+</html>
